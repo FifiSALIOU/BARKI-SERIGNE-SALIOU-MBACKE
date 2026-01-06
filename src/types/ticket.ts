@@ -12,6 +12,8 @@ export interface User {
   avatar?: string;
   department?: string;
   specialization?: TechnicianSpecialization;
+  isActive?: boolean;
+  createdAt?: Date;
 }
 
 export interface Ticket {
@@ -19,6 +21,8 @@ export interface Ticket {
   title: string;
   description: string;
   type: TicketType;
+  category?: string;
+  subCategory?: string;
   priority: TicketPriority;
   status: TicketStatus;
   createdBy: User;
@@ -80,4 +84,58 @@ export interface DashboardKPIs {
   overdue: number;
   avgResponseTime: string;
   resolutionRate: number;
+}
+
+// Categories and Types for Admin Management
+export interface TicketCategory {
+  id: string;
+  name: string;
+  type: TicketType;
+  subCategories: SubCategory[];
+  isActive: boolean;
+  createdAt: Date;
+}
+
+export interface SubCategory {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+}
+
+export interface TicketTypeConfig {
+  id: string;
+  name: string;
+  code: TicketType;
+  description: string;
+  icon?: string;
+  isActive: boolean;
+  createdAt: Date;
+}
+
+export interface EmailTemplate {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  trigger: "ticket_created" | "ticket_assigned" | "ticket_resolved" | "ticket_reopened" | "ticket_delegated";
+  isActive: boolean;
+}
+
+export interface SystemSettings {
+  companyName: string;
+  companyEmail: string;
+  emailNotificationsEnabled: boolean;
+  autoAssignEnabled: boolean;
+  maxTicketsPerTechnician: number;
+  ticketAutoCloseAfterDays: number;
+}
+
+export interface RoleConfig {
+  id: string;
+  name: string;
+  code: UserRole;
+  description: string;
+  permissions: string[];
+  isSystem: boolean;
 }

@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useApp } from "@/contexts/AppContext";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { TicketCard } from "@/components/tickets/TicketCard";
-import { calculateStats } from "@/data/mockData";
+import { calculateStats, getWeeklyStats, getMonthlyStats, getPriorityDistribution, getStatusDistribution, getTechnicianStats } from "@/data/mockData";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
 import {
   Ticket,
@@ -17,7 +19,28 @@ import {
   Wrench,
   Forward,
   RotateCcw,
+  BarChart3,
+  Settings,
+  Mail,
+  Shield,
+  FileText,
+  FolderTree,
+  Layers,
 } from "lucide-react";
+
+// Components
+import { WeeklyTicketsChart } from "@/components/charts/WeeklyTicketsChart";
+import { MonthlyTicketsChart } from "@/components/charts/MonthlyTicketsChart";
+import { DistributionChart } from "@/components/charts/DistributionChart";
+import { TechnicianCard } from "@/components/team/TechnicianCard";
+import { TeamList } from "@/components/team/TeamMemberCard";
+import { UserManagement } from "@/components/admin/UserManagement";
+import { RoleManagement } from "@/components/admin/RoleManagement";
+import { CategoryManagement } from "@/components/admin/CategoryManagement";
+import { TypeManagement } from "@/components/admin/TypeManagement";
+import { EmailManagement } from "@/components/admin/EmailManagement";
+import { SystemSettings } from "@/components/admin/SystemSettings";
+import { ReportsSection } from "@/components/admin/ReportsSection";
 
 // Role-specific dashboard content
 function UserDashboard() {
@@ -115,13 +138,17 @@ function UserDashboard() {
 }
 
 function DSIDashboard() {
-  const { tickets, currentUser } = useApp();
+  const { tickets, users } = useApp();
   const stats = calculateStats(tickets);
   const pendingTickets = tickets.filter(t => t.status === "open" || t.status === "reopened");
   const recentTickets = pendingTickets.slice(0, 5);
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const technicians = users.filter(u => u.role === "technician");
+  const teamMembers = users.filter(u => ["dsi", "adjoint", "technician"].includes(u.role));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Welcome */}
       <div>
         <h2 className="text-2xl font-display font-bold text-foreground">
@@ -172,36 +199,91 @@ function DSIDashboard() {
         />
       </div>
 
-      {/* Pending Tickets */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-display font-semibold">
-            Tickets en attente d'action ({pendingTickets.length})
-          </h3>
-          <Button variant="ghost" asChild>
-            <Link to="/tickets" className="text-secondary">
-              Voir tout
-              <ArrowRight className="h-4 w-4 ml-1" />
-            </Link>
-          </Button>
-        </div>
-        <div className="grid gap-4">
-          {recentTickets.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} />
-          ))}
-        </div>
-      </div>
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+          <TabsTrigger value="overview" className="gap-2">
+            <Ticket className="h-4 w-4" />
+            Tickets
+          </TabsTrigger>
+          <TabsTrigger value="team" className="gap-2">
+            <Users className="h-4 w-4" />
+            Équipe
+          </TabsTrigger>
+          <TabsTrigger value="stats" className="gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Statistiques
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4 mt-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-display font-semibold">
+              Tickets en attente d'action ({pendingTickets.length})
+            </h3>
+            <Button variant="ghost" asChild>
+              <Link to="/tickets" className="text-secondary">
+                Voir tout
+                <ArrowRight className="h-4 w-4 ml-1" />
+              </Link>
+            </Button>
+          </div>
+          <div className="grid gap-4">
+            {recentTickets.map((ticket) => (
+              <TicketCard key={ticket.id} ticket={ticket} />
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="team" className="mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <TeamList 
+              title="Membres de l'équipe DSI" 
+              members={teamMembers} 
+            />
+            <div className="space-y-4">
+              <h3 className="text-lg font-display font-semibold flex items-center gap-2">
+                <Wrench className="h-5 w-5 text-secondary" />
+                Techniciens
+              </h3>
+              <div className="space-y-3">
+                {technicians.map(tech => (
+                  <TechnicianCard 
+                    key={tech.id} 
+                    technician={tech} 
+                    stats={getTechnicianStats(tickets, tech.id)} 
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="stats" className="mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <WeeklyTicketsChart data={getWeeklyStats()} />
+            <MonthlyTicketsChart data={getMonthlyStats()} />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2 mt-6">
+            <DistributionChart title="Répartition par priorité" data={getPriorityDistribution(tickets)} />
+            <DistributionChart title="Répartition par statut" data={getStatusDistribution(tickets)} />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
 
 function AdjointDashboard() {
-  const { tickets } = useApp();
+  const { tickets, users } = useApp();
   const delegatedTickets = tickets.filter(t => t.status === "delegated");
   const stats = calculateStats(tickets);
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const technicians = users.filter(u => u.role === "technician");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-display font-bold text-foreground">
           Espace Adjoint DSI 📋
@@ -238,25 +320,66 @@ function AdjointDashboard() {
         />
       </div>
 
-      <div className="space-y-4">
-        <h3 className="text-lg font-display font-semibold">
-          Tickets délégués à assigner
-        </h3>
-        <div className="grid gap-4">
-          {delegatedTickets.length > 0 ? (
-            delegatedTickets.map((ticket) => (
-              <TicketCard key={ticket.id} ticket={ticket} />
-            ))
-          ) : (
-            <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
-              <CheckCircle2 className="h-12 w-12 mx-auto text-success/50 mb-4" />
-              <p className="text-muted-foreground">
-                Aucun ticket délégué en attente
-              </p>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+          <TabsTrigger value="overview" className="gap-2">
+            <Forward className="h-4 w-4" />
+            Délégués
+          </TabsTrigger>
+          <TabsTrigger value="technicians" className="gap-2">
+            <Wrench className="h-4 w-4" />
+            Techniciens
+          </TabsTrigger>
+          <TabsTrigger value="stats" className="gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Statistiques
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4 mt-6">
+          <h3 className="text-lg font-display font-semibold">
+            Tickets délégués à assigner
+          </h3>
+          <div className="grid gap-4">
+            {delegatedTickets.length > 0 ? (
+              delegatedTickets.map((ticket) => (
+                <TicketCard key={ticket.id} ticket={ticket} />
+              ))
+            ) : (
+              <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
+                <CheckCircle2 className="h-12 w-12 mx-auto text-success/50 mb-4" />
+                <p className="text-muted-foreground">
+                  Aucun ticket délégué en attente
+                </p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="technicians" className="mt-6">
+          <div className="space-y-4">
+            <h3 className="text-lg font-display font-semibold">
+              Équipe technique ({technicians.length} techniciens)
+            </h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {technicians.map(tech => (
+                <TechnicianCard 
+                  key={tech.id} 
+                  technician={tech} 
+                  stats={getTechnicianStats(tickets, tech.id)} 
+                />
+              ))}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="stats" className="mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <WeeklyTicketsChart data={getWeeklyStats()} />
+            <DistributionChart title="Répartition par statut" data={getStatusDistribution(tickets)} />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -333,9 +456,10 @@ function TechnicianDashboard() {
 function AdminDashboard() {
   const { tickets, users } = useApp();
   const stats = calculateStats(tickets);
+  const [activeTab, setActiveTab] = useState("overview");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-display font-bold text-foreground">
           Administration 🛠️
@@ -378,39 +502,81 @@ function AdminDashboard() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
-          <h3 className="text-lg font-display font-semibold">Tickets récents</h3>
-          <div className="space-y-3">
-            {tickets.slice(0, 4).map((ticket) => (
-              <TicketCard key={ticket.id} ticket={ticket} />
-            ))}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="flex flex-wrap gap-1 h-auto p-1">
+          <TabsTrigger value="overview" className="gap-2">
+            <Ticket className="h-4 w-4" />
+            Aperçu
+          </TabsTrigger>
+          <TabsTrigger value="users" className="gap-2">
+            <Users className="h-4 w-4" />
+            Utilisateurs
+          </TabsTrigger>
+          <TabsTrigger value="roles" className="gap-2">
+            <Shield className="h-4 w-4" />
+            Rôles
+          </TabsTrigger>
+          <TabsTrigger value="types" className="gap-2">
+            <Layers className="h-4 w-4" />
+            Types
+          </TabsTrigger>
+          <TabsTrigger value="categories" className="gap-2">
+            <FolderTree className="h-4 w-4" />
+            Catégories
+          </TabsTrigger>
+          <TabsTrigger value="emails" className="gap-2">
+            <Mail className="h-4 w-4" />
+            Emails
+          </TabsTrigger>
+          <TabsTrigger value="reports" className="gap-2">
+            <FileText className="h-4 w-4" />
+            Rapports
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="gap-2">
+            <Settings className="h-4 w-4" />
+            Paramètres
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <WeeklyTicketsChart data={getWeeklyStats()} />
+            <MonthlyTicketsChart data={getMonthlyStats()} />
           </div>
-        </div>
-        <div className="space-y-4">
-          <h3 className="text-lg font-display font-semibold">Équipe</h3>
-          <div className="bg-card rounded-xl border border-border p-4 space-y-3">
-            {users.map((user) => (
-              <div
-                key={user.id}
-                className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-secondary/10 flex items-center justify-center text-secondary font-semibold">
-                    {user.avatar}
-                  </div>
-                  <div>
-                    <p className="font-medium">{user.name}</p>
-                    <p className="text-sm text-muted-foreground capitalize">
-                      {user.role}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="grid gap-6 lg:grid-cols-2 mt-6">
+            <DistributionChart title="Répartition par priorité" data={getPriorityDistribution(tickets)} />
+            <DistributionChart title="Répartition par statut" data={getStatusDistribution(tickets)} />
           </div>
-        </div>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="users" className="mt-6">
+          <UserManagement />
+        </TabsContent>
+
+        <TabsContent value="roles" className="mt-6">
+          <RoleManagement />
+        </TabsContent>
+
+        <TabsContent value="types" className="mt-6">
+          <TypeManagement />
+        </TabsContent>
+
+        <TabsContent value="categories" className="mt-6">
+          <CategoryManagement />
+        </TabsContent>
+
+        <TabsContent value="emails" className="mt-6">
+          <EmailManagement />
+        </TabsContent>
+
+        <TabsContent value="reports" className="mt-6">
+          <ReportsSection />
+        </TabsContent>
+
+        <TabsContent value="settings" className="mt-6">
+          <SystemSettings />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
