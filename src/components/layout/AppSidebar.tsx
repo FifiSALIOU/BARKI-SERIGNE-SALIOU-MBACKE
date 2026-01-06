@@ -16,7 +16,9 @@ import {
   Wrench,
   Monitor,
   UserCog,
-  ClipboardList
+  ClipboardList,
+  Layers,
+  FolderTree
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -51,6 +53,8 @@ const roleMenuItems = {
     { icon: ClipboardList, label: "Tous les tickets", path: "/tickets" },
     { icon: Users, label: "Utilisateurs", path: "/users" },
     { icon: UserCog, label: "Rôles", path: "/roles" },
+    { icon: Layers, label: "Types", path: "/types" },
+    { icon: FolderTree, label: "Catégories", path: "/categories" },
     { icon: BarChart3, label: "Rapports", path: "/reports" },
     { icon: Settings, label: "Paramètres", path: "/settings" },
   ],
